@@ -1,7 +1,7 @@
 """continuous_intelligence.py - Project script (example).
 
-Author: Your Name Here
-Date: 2026-mm-dd
+Author: Anindya Bose
+Date: 2026-11-29
 
 System Metrics Data
 
