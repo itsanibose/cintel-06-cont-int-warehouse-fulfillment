@@ -1,16 +1,17 @@
-# Continuous Intelligence Warehouse Fulfillment
+# Supply Chain Warehouse Fulfillment & Carrier SLA Monitor
 
-Continuous Intelligence | Project 06 | Example Report
+Continuous Intelligence | Project 06 | Custom Application
 
-## Overview
+**Author:** Anindya Bose | **Date:** November 2026
 
-This project integrates signal design,
-anomaly detection, and system assessment
-into a continuous intelligence pipeline.
+## Overview & Methods
 
-The objective is to transform operational measurements
-into interpretable indicators of system behavior
-and produce an overall assessment of system state.
+This project adapts a continuous intelligence pipeline (`src/cintel/continuous_intelligence.py` 
+and `src/cintel/utils_system.py`) to monitor **Supply Chain Warehouse Fulfillment & Carrier SLAs** 
+using Python and Polars. The workflow combines signal design, batch-level anomaly detection 
+(`late_rate > 5.0%` or `avg_lead_time_hrs > 10.0 hrs`), system health assessment (`STABLE` vs. `DEGRADED`), 
+and artifact persistence to `docs/assets/detected_anomalies.csv` and `docs/assets/fulfillment_anomalies.png`.
+
 
 ## Data
 
