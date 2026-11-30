@@ -6,10 +6,10 @@ Continuous Intelligence | Project 06 | Custom Application
 
 ## Overview & Methods
 
-This project adapts a continuous intelligence pipeline (`src/cintel/continuous_intelligence.py` 
-and `src/cintel/utils_system.py`) to monitor **Supply Chain Warehouse Fulfillment & Carrier SLAs** 
-using Python and Polars. The workflow combines signal design, batch-level anomaly detection 
-(`late_rate > 5.0%` or `avg_lead_time_hrs > 10.0 hrs`), system health assessment (`STABLE` vs. `DEGRADED`), 
+This project adapts a continuous intelligence pipeline (`src/cintel/continuous_intelligence.py`
+and `src/cintel/utils_system.py`) to monitor **Supply Chain Warehouse Fulfillment & Carrier SLAs**
+using Python and Polars. The workflow combines signal design, batch-level anomaly detection
+(`late_rate > 5.0%` or `avg_lead_time_hrs > 10.0 hrs`), system health assessment (`STABLE` vs. `DEGRADED`),
 and artifact persistence to `docs/assets/detected_anomalies.csv` and `docs/assets/fulfillment_anomalies.png`.
 
 

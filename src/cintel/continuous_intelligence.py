@@ -68,28 +68,41 @@ from typing import Final
 from datafun_toolkit.logger import get_logger, log_header, log_path
 import polars as pl
 
-from cintel.utils_system import design_signals, load_system_metrics
+from cintel.utils_system import (
+    assess_fulfillment_health,
+    design_fulfillment_signals,
+    detect_sla_anomalies,
+    load_fulfillment_metrics,
+    save_sla_chart,
+)
 
 # === CONFIGURE LOGGER ===
 
-LOG: logging.Logger = get_logger("P6", level="DEBUG")
+LOG: logging.Logger = get_logger("P6", level="INFO")
 
 # === DEFINE GLOBAL PATHS ===
+
 
 ROOT_DIR: Final[Path] = Path.cwd()
 DATA_DIR: Final[Path] = ROOT_DIR / "data"
 ARTIFACTS_DIR: Final[Path] = ROOT_DIR / "artifacts"
+DOCS_ASSETS_DIR = ROOT_DIR / "docs" / "assets"
 
-DATA_FILE: Final[Path] = DATA_DIR / "system_metrics.csv"
-OUTPUT_FILE: Final[Path] = ARTIFACTS_DIR / "system_assessment.csv"
+DATA_FILE: Final[Path] = DATA_DIR / "fulfillment_telemetry.csv"
+ASSESSMENT_FILE: Final[Path] = ARTIFACTS_DIR / "system_assessment.csv"
+ANOMALIES_FILE = DOCS_ASSETS_DIR / "detected_anomalies.csv"
+CHART_FILE = DOCS_ASSETS_DIR / "fulfillment_anomalies.png"
+
 
 # === DEFINE THRESHOLDS ===
 
 # Analysts need to know their data and
 # choose thresholds that make sense for their specific use case.
 
-MAX_ERROR_RATE: Final[float] = 0.05
-MAX_AVG_LATENCY: Final[float] = 32.0
+LATE_RATE_THRESHOLD = 0.05  # 5.0% SLA ceiling
+LEAD_TIME_THRESHOLD_HRS = 10.0  # 10.0-hour SLA ceiling
+
+# === DEFINE THE MAIN FUNCTION ===
 
 # === DEFINE THE MAIN FUNCTION ===
 
@@ -108,100 +121,87 @@ def main() -> None:
 
     log_path(LOG, "ROOT_DIR", ROOT_DIR)
     log_path(LOG, "DATA_FILE", DATA_FILE)
-    log_path(LOG, "OUTPUT_FILE", OUTPUT_FILE)
+    log_path(LOG, "ASSESSMENT_FILE", ASSESSMENT_FILE)
 
-    # Ensure artifacts directory exists
+    # Ensure artifacts and docs/assets directories exist
     ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
+    DOCS_ASSETS_DIR.mkdir(parents=True, exist_ok=True)
     log_path(LOG, "ARTIFACTS_DIR", ARTIFACTS_DIR)
+    log_path(LOG, "DOCS_ASSETS_DIR", DOCS_ASSETS_DIR)
 
     # ----------------------------------------------------
-    # STEP 1: READ SYSTEM METRICS
+    # STEP 1: READ WAREHOUSE FULFILLMENT METRICS
     # ----------------------------------------------------
-    # load_system_metrics() wraps polars' read_csv() — see utils_system.py.
-    df: pl.DataFrame = load_system_metrics(DATA_FILE)
+    # load_fulfillment_metrics() wraps polars' read_csv() — see utils_system.py.
+    df: pl.DataFrame = load_fulfillment_metrics(DATA_FILE)
 
-    LOG.info(f"STEP 1. Loaded {df.height} system records")
+    LOG.info(f"STEP 1. Loaded {df.height} daily warehouse dispatch records")
 
     # ----------------------------------------------------
     # STEP 2: DESIGN SIGNALS
     # ----------------------------------------------------
     # This step connects to Module 3: Signal Design.
-    # design_signals() adds error_rate, avg_latency_ms, and throughput —
-    # the same function cintel-03's signal_design.py uses, unchanged. See
-    # utils_system.py for exactly how each signal is built.
+    # design_fulfillment_signals() adds late_rate and avg_lead_time_hrs —
+    # see utils_system.py for how each normalized SLA signal is built.
 
-    LOG.info("STEP 2. Designing signals from raw metrics...")
+    LOG.info("STEP 2. Designing fulfillment SLA signals from raw batch metrics...")
 
-    df = design_signals(df)
+    df = design_fulfillment_signals(df)
 
     # ----------------------------------------------------
     # STEP 3: DETECT ANOMALIES
     # ----------------------------------------------------
     # This step connects to Module 2: Anomaly Detection.
-    # Check whether signal values exceed reasonable thresholds.
-    #
-    # This filter is written inline rather than pulled from a utils file —
-    # it's specific to combining error_rate and avg_latency_ms for this
-    # project, unlike design_signals() above, which is reused as-is.
+    # Check whether batch signals exceed defined SLA thresholds.
 
-    LOG.info("STEP 3. Checking for anomalies in system signals...")
+    LOG.info("STEP 3. Checking for SLA anomalies in warehouse dispatch batches...")
 
-    anomalies_df = df.filter(
-        (pl.col("error_rate") > MAX_ERROR_RATE)
-        | (pl.col("avg_latency_ms") > MAX_AVG_LATENCY)
+    df = detect_sla_anomalies(
+        df,
+        late_rate_threshold=LATE_RATE_THRESHOLD,
+        lead_time_threshold_hrs=LEAD_TIME_THRESHOLD_HRS,
     )
+    anomalies_df = df.filter(pl.col("is_anomaly"))
+
     LOG.info(
-        f"STEP 3. Using thresholds: MAX_ERROR_RATE={MAX_ERROR_RATE}, "
-        f"MAX_AVG_LATENCY={MAX_AVG_LATENCY}"
+        f"STEP 3. Using thresholds: LATE_RATE_THRESHOLD={LATE_RATE_THRESHOLD}, "
+        f"LEAD_TIME_THRESHOLD_HRS={LEAD_TIME_THRESHOLD_HRS}"
     )
-
-    LOG.info(f"STEP 3. Anomalies detected: {anomalies_df.height}")
+    LOG.info(f"STEP 3. Anomalous batches detected: {anomalies_df.height}")
 
     # ----------------------------------------------------
-    # STEP 4: SUMMARIZE CURRENT SYSTEM STATE
+    # STEP 4: SUMMARIZE CURRENT FULFILLMENT HEALTH
     # ----------------------------------------------------
     # This step brings together ideas from earlier modules:
     # - Module 3: Signal Design
     # - Module 2: Anomaly Detection
     # It then adds the main goal of Module 6:
-    # assess the overall state of the system.
+    # assess the overall fulfillment state (STABLE vs. DEGRADED).
 
-    # NOTE: recipes for column creation and filtering
-    # can be done in place as we add signals and logic to a DataFrame.
-    # When logic is more complex, it can be helpful to
-    # break it into multiple steps/recipes
-    # for readability and debugging as shown previously.
+    LOG.info("STEP 4. Summarizing fulfillment state from monitored SLA signals...")
 
-    LOG.info("STEP 4. Summarizing system state from monitored signals...")
-
-    summary_df = df.select(
-        [
-            pl.col("requests").mean().alias("avg_requests"),
-            pl.col("errors").mean().alias("avg_errors"),
-            pl.col("error_rate").mean().alias("avg_error_rate"),
-            pl.col("avg_latency_ms").mean().alias("avg_latency_ms"),
-        ]
+    summary_df = assess_fulfillment_health(
+        df,
+        late_rate_threshold=LATE_RATE_THRESHOLD,
+        lead_time_threshold_hrs=LEAD_TIME_THRESHOLD_HRS,
     )
 
-    # Add a simple assessment label
-    summary_df = summary_df.with_columns(
-        pl.when(
-            (pl.col("avg_error_rate") > MAX_ERROR_RATE)
-            | (pl.col("avg_latency_ms") > MAX_AVG_LATENCY)
-        )
-        .then(pl.lit("DEGRADED"))
-        .otherwise(pl.lit("STABLE"))
-        .alias("system_state")
+    LOG.info("STEP 4. Fulfillment SLA assessment completed")
+
+    # ----------------------------------------------------
+    # STEP 5: SAVE ASSESSMENT, ANOMALY LOG, AND VISUAL CHART
+    # ----------------------------------------------------
+    summary_df.write_csv(ASSESSMENT_FILE)
+    anomalies_df.write_csv(ANOMALIES_FILE)
+    save_sla_chart(
+        df,
+        CHART_FILE,
+        lead_time_threshold_hrs=LEAD_TIME_THRESHOLD_HRS,
     )
 
-    LOG.info("STEP 4. System assessment completed")
-
-    # ----------------------------------------------------
-    # STEP 5: SAVE SYSTEM ASSESSMENT
-    # ----------------------------------------------------
-    summary_df.write_csv(OUTPUT_FILE)
-
-    LOG.info(f"STEP 5. Wrote system assessment file: {OUTPUT_FILE}")
+    LOG.info(f"STEP 5. Wrote system assessment file: {ASSESSMENT_FILE}")
+    LOG.info(f"STEP 5. Wrote detected anomalies log: {ANOMALIES_FILE}")
+    LOG.info(f"STEP 5. Wrote SLA control chart: {CHART_FILE}")
 
     LOG.info("========================")
     LOG.info("Pipeline executed successfully!")
