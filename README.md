@@ -17,8 +17,8 @@ Author: Anindya Bose
 
 Date: 2026 November
 
-This project adapts a continuous intelligence pipeline to monitor **Supply Chain Warehouse Fulfillment & Carrier SLAs** using Python and Polars. 
-Rather than relying solely on monthly or period-wide averages—which can mask acute warehouse bottlenecks—the pipeline combines aggregate SLA 
+This project adapts a continuous intelligence pipeline to monitor **Supply Chain Warehouse Fulfillment & Carrier SLAs** using Python and Polars.
+Rather than relying solely on monthly or period-wide averages—which can mask acute warehouse bottlenecks—the pipeline combines aggregate SLA
 classification (`STABLE` vs. `DEGRADED`) with observation-level anomaly detection and artifact persistence.
 
 The project is configured in
@@ -35,7 +35,7 @@ Each observation includes:
 - `late_orders` - number of orders that missed the carrier or warehouse SLA deadline.
 - `total_fulfillment_hours` - cumulative processing and transit hours across all shipped orders.
 
-The dataset includes 60 daily batches with a simulated 8-day regional carrier disruption (Batches 25–32) 
+The dataset includes 60 daily batches with a simulated 8-day regional carrier disruption (Batches 25–32)
 to demonstrate an integrated SLA monitoring assessment.
 
 ## Approach
@@ -87,7 +87,7 @@ and generates the SLA control chart at `docs/assets/fulfillment_anomalies.png`.
 
 ![Daily Fulfillment Lead Time & Detected SLA Anomalies](docs/assets/fulfillment_anomalies.png)
 
-Across 60 daily batches, the warehouse achieved a **2.94% average late rate** and **8.78-hour average lead time**, 
+Across 60 daily batches, the warehouse achieved a **2.94% average late rate** and **8.78-hour average lead time**,
 classifying overall fulfillment health as **STABLE** while isolating **8 consecutive anomalous batches (Batches 25–32)**
  where late rates exceeded 11% and lead times spiked up to 14.5 hours.
 
