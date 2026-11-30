@@ -39,7 +39,7 @@ RUN uv python pin 3.14
 # ASSEMBLE: INSTALL DEPENDENCIES
 # ============================================================
 # WHY: Install all required dependencies including dev and docs.
-RUN RUN uv sync --group dev --group docs --upgrade
+RUN uv sync --group dev --group docs --upgrade
 
 # ============================================================
 # EXECUTE: RUN APPLICATION
