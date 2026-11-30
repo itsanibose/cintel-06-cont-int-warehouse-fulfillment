@@ -119,7 +119,7 @@ uv run pytest
 
 ## Project Documentation
 
-The [hosted documentation site](https://denisecase.github.io/cintel-06-continuous-intelligence/)
+The [hosted documentation site](https://itsanibose.github.io/cintel-06-cont-int-warehouse-fulfillment/)
 is published using Zensical and GitHub Pages.
 
 The documentation site is used to present the project report,
@@ -132,8 +132,8 @@ This project includes continuous integration and continuous deployment (CI/CD)
 to check project files and publish the docs.
 GitHub Actions include:
 
-- [CI: Python and Documentation Checks](https://github.com/denisecase/cintel-06-continuous-intelligence/actions/workflows/ci-python-zensical.yml)
-- [CD: Documentation Deployment](https://github.com/denisecase/cintel-06-continuous-intelligence/actions/workflows/deploy-zensical.yml)
+- [CI: Python and Documentation Checks](https://github.com/itsanibose/cintel-06-cont-int-warehouse-fulfillment/actions/workflows/ci-python-zensical.yml)
+- [CD: Documentation Deployment](https://github.com/itsanibose/cintel-06-cont-int-warehouse-fulfillment/actions/workflows/deploy-zensical.yml)
 
 ## Developer Reference
 

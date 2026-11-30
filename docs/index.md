@@ -59,47 +59,45 @@ It classifies the overall system state as:
 
 ## Results
 
-The example produces the following assessment.
+The pipeline produces the following fulfillment assessment across 60 daily dispatch batches:
 
-| Metric               |   Result |
-| -------------------- | -------: |
-| Average requests     |   157.35 |
-| Average errors       |     4.43 |
-| Average error rate   |    2.65% |
-| Average latency      | 33.71 ms |
-| Overall system state |   STABLE |
+| Metric | Result |
+| :--- | ---: |
+| Average orders shipped | 213.55 |
+| Average late orders | 6.68 |
+| Average late rate | 3.24% |
+| Average fulfillment lead time | 8.75 hrs |
+| Anomalous batches detected | 8 |
+| Overall fulfillment state | **STABLE** |
 
-The pipeline also identifies **7 anomalous observations**
-using its individual-observation thresholds.
+![Daily Fulfillment Lead Time & Detected SLA Anomalies](assets/fulfillment_anomalies.png)
 
-[View System Assessment](https://github.com/denisecase/cintel-06-continuous-intelligence/blob/main/artifacts/system_assessment.csv)
+The pipeline flags **8 consecutive anomalous batches (Batches 25–32)** where late shipment 
+rates spiked up to **13.19%** and average lead times reached **14.50 hours**, exceeding the 
+configured SLA thresholds (`late_rate > 5.0%` or `avg_lead_time_hrs > 10.0 hrs`).
 
 ## Interpretation
 
-The overall assessment is `STABLE`
-because the average error rate and latency
-remain below their configured thresholds.
-
-However, several individual observations
-exceed the anomaly thresholds.
-
-This distinction is important.
-
-A system may appear stable when summarized
-across an entire observation period
-while experiencing shorter episodes
-of degraded performance.
-
-Monitoring should consider both overall
-conditions and localized anomalies.
+The overall fulfillment state is **`STABLE`** because the period-wide average late rate (**3.24%**)
+and average lead time (**8.75 hours**) remain below their configured SLA thresholds (`5.0%` and
+`10.0 hours`). However, observation-level monitoring isolated **8 consecutive anomalous batches (Batches 25–32)**
+during a simulated regional carrier disruption, confirming that period averages alone can mask multi-day 
+operational bottlenecks unless paired with granular anomaly logging.
 
 ## Experiment: Threshold Sensitivity
 
-To evaluate how sensitive the two-tier classification logic is to threshold calibration, I conducted a controlled modification on the baseline system-metrics pipeline (`MAX_AVG_LATENCY` adjusted from `40.0 ms` to `32.0 ms`, while keeping `MAX_ERROR_RATE` at `0.05`).
+To evaluate how sensitive the two-tier classification logic is to threshold calibration, I conducted a controlled 
+modification on the baseline system-metrics pipeline (`MAX_AVG_LATENCY` adjusted from `40.0 ms` to `32.0 ms`, while 
+keeping `MAX_ERROR_RATE` at `0.05`).
 
-- **Hypothesis / Prediction:** Because the baseline dataset's mean latency (`33.71 ms`) exceeds the tightened `32.0 ms` cutoff, the overall system state should flip from `STABLE` to `DEGRADED`, and flagged individual anomalies should increase sharply from `7` to over `30` observations.
-- **Observed Result:** As predicted, the overall classification switched to **`DEGRADED`** (`33.71 ms > 32.0 ms`), and individual flagged anomalies jumped from **`7` to `30` observations**.
-- **Takeaway:** Setting static anomaly thresholds slightly below the normal operating baseline introduces severe alert fatigue by flagging routine operating variance as degraded performance.
+- **Hypothesis / Prediction:** Because the baseline dataset's mean latency (`33.71 ms`) exceeds the tightened `32.0 ms` 
+  cutoff, the overall system state should flip from `STABLE` to `DEGRADED`, and flagged individual anomalies should increase 
+  sharply from `7` to over `30` observations.
+
+- **Observed Result:** As predicted, the overall classification switched to **`DEGRADED`** (`33.71 ms > 32.0 ms`), and individual 
+  flagged anomalies jumped from **`7` to `30` **observations**.
+- **Takeaway:** Setting static anomaly thresholds slightly below the normal operating baseline introduces severe alert fatigue by 
+  flagging routine operating variance as degraded performance.
 
 | Configuration | Latency Threshold | Mean Latency | Flagged Anomalies | Overall State |
 | :--- | :---: | :---: | :---: | :---: |
@@ -108,35 +106,26 @@ To evaluate how sensitive the two-tier classification logic is to threshold cali
 
 ## Limitations
 
-The example assessment is based on aggregate
-means and fixed thresholds.
+This fulfillment assessment relies on static global thresholds (`5.0%` late rate 
+and `10.0-hour` lead time) applied across all 60 daily dispatch batches.
 
-It does not yet incorporate rolling-window analysis,
-reference-period drift comparisons,
-or persistent alerting.
+It does not yet incorporate rolling-window baseline comparisons, reference-period 
+drift detection, or automated real-time alerting when a bottleneck begins. Additionally, 
+fixed global cutoffs do not adjust for predictable operational seasonality, such as 
+Monday volume surges following weekend order accumulation or peak holiday shipping windows.
 
-The final assessment artifact contains summary metrics
-but does not preserve the individual anomaly records.
-
-A more complete system could retain
-observation-level evidence and combine
-rolling monitoring, drift detection,
-and system-state classification.
+A future iteration could combine the persisted batch-level anomaly log (`detected_anomalies.csv`)
+with rolling 7-day baselines and dynamic, day-of-week-aware SLA thresholds.
 
 ## Conclusion
 
-Continuous intelligence connects measurements,
-signals, analytical rules, and interpretation.
+Continuous intelligence connects raw warehouse telemetry, normalized SLA signals, analytical rules, 
+and operational interpretation.
 
-The example demonstrates how several techniques
-can contribute to an assessment of system behavior.
+By combining aggregate health classification with observation-level anomaly persistence and visual 
+control charting, this pipeline demonstrates that **an overall `STABLE` fulfillment classification 
+does not guarantee that every dispatch batch met customer SLA expectations.**
 
-Its most important finding is that
-**an overall stable classification does not guarantee
-that every observation was within acceptable limits.**
-
-Effective monitoring requires both summary assessments
-and sufficient detail to investigate anomalous conditions.
 
 ## Documentation Index
 
@@ -148,9 +137,10 @@ and sufficient detail to investigate anomalous conditions.
 
 ## Project Links
 
-- [GitHub Repository](https://github.com/denisecase/cintel-06-continuous-intelligence)
-- [Example Pipeline](https://github.com/denisecase/cintel-06-continuous-intelligence/blob/main/src/cintel/continuous_intelligence.py)
-- [Results and Artifacts](https://github.com/denisecase/cintel-06-continuous-intelligence/tree/main/artifacts)
+- [GitHub Repository](https://github.com/itsanibose/cintel-06-cont-int-warehouse-fulfillment)
+- [Example Pipeline](https://github.com/itsanibose/cintel-06-cont-int-warehouse-fulfillment/blob/main/src/cintel/continuous_intelligence.py)
+- [Results and Artifacts 1](https://github.com/itsanibose/cintel-06-cont-int-warehouse-fulfillment/tree/main/artifacts)
+- [Results and Artifacts 2](https://github.com/itsanibose/cintel-06-cont-int-warehouse-fulfillment/blob/main/docs/assets/fulfillment_anomalies.png)
 
 ## Project Resources
 
