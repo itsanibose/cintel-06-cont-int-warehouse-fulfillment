@@ -1,8 +1,8 @@
-# cintel-06-continuous-intelligence
+# cintel-06-cont-int-warehouse-fulfillment
 
 [![Python 3.14](https://img.shields.io/badge/python-3.14%2B-blue?logo=python)](pyproject.toml)
-[![CI](https://github.com/denisecase/cintel-06-continuous-intelligence/actions/workflows/ci-python-zensical.yml/badge.svg)](https://github.com/denisecase/cintel-06-continuous-intelligence/actions/workflows/ci-python-zensical.yml)
-[![Documentation](https://img.shields.io/badge/docs-site-blue?logo=github)](https://denisecase.github.io/cintel-06-continuous-intelligence/)
+[![CI](https://github.com/itsanibose/cintel-06-cont-int-warehouse-fulfillment/actions/workflows/ci-python-zensical.yml/badge.svg)](https://github.com/itsanibose/cintel-06-cont-int-warehouse-fulfillment/actions/workflows/ci-python-zensical.yml)
+[![Documentation](https://img.shields.io/badge/docs-site-blue?logo=github)](https://itsanibose.github.io/cintel-06-cont-int-warehouse-fulfillment/)
 
 [![uv managed](https://img.shields.io/badge/uv-managed-DE5FE9)](https://docs.astral.sh/uv/)
 [![ty type checked](https://img.shields.io/badge/ty-type_checked-2F80ED)](https://docs.astral.sh/ty/)
@@ -13,51 +13,50 @@
 
 ## Project Overview
 
-Author: Denise Case
+Author: Anindya Bose
 
-Date: 2026 October
+Date: 2026 November
 
-This project brings together techniques introduced
-throughout the Continuous Intelligence course.
-
-The goal is to transform system measurements into useful signals,
-identify unusual behavior, and summarize the system's current state.
+This project adapts a continuous intelligence pipeline to monitor **Supply Chain Warehouse Fulfillment & Carrier SLAs** using Python and Polars. 
+Rather than relying solely on monthly or period-wide averages—which can mask acute warehouse bottlenecks—the pipeline combines aggregate SLA 
+classification (`STABLE` vs. `DEGRADED`) with observation-level anomaly detection and artifact persistence.
 
 The project is configured in
 [pyproject.toml](pyproject.toml).
 
 ## Data
 
-The example uses system metrics from `data/`.
+The project uses daily warehouse dispatch batch telemetry from `data/fulfillment_telemetry.csv`.
 
 Each observation includes:
 
-- `requests` - number of requests handled.
-- `errors` - number of failed requests.
-- `total_latency_ms` - total response time in milliseconds.
+- `batch_id` - sequential identifier for each daily dispatch batch.
+- `orders_shipped` - total number of customer orders dispatched in the batch.
+- `late_orders` - number of orders that missed the carrier or warehouse SLA deadline.
+- `total_fulfillment_hours` - cumulative processing and transit hours across all shipped orders.
 
-The example uses stored observations to demonstrate
-an integrated monitoring assessment.
+The dataset includes 60 daily batches with a simulated 8-day regional carrier disruption (Batches 25–32) 
+to demonstrate an integrated SLA monitoring assessment.
 
 ## Approach
 
 The pipeline uses Polars to:
 
-1. Read system measurements.
-2. Calculate error rate and average latency.
-3. Identify signals exceeding defined thresholds.
-4. Summarize system behavior.
-5. Assign a system assessment based on the monitored signals.
+1. Read daily warehouse dispatch batch measurements.
+2. Calculate normalized signals: late shipment rate (`late_rate`) and average fulfillment lead time (`avg_lead_time_hrs`).
+3. Identify individual batches exceeding defined SLA thresholds (`late_rate > 5.0%` or `avg_lead_time_hrs > 10.0 hrs`).
+4. Summarize overall fulfillment performance across the observation period and persist anomalous batch records to `docs/assets/detected_anomalies.csv`.
+5. Assign an overall fulfillment health classification (`STABLE` vs. `DEGRADED`) and generate a visual SLA control chart (`docs/assets/fulfillment_anomalies.png`).
 
 Explore these project components:
 
 - [pyproject.toml](pyproject.toml) - project configuration and dependencies.
-- [src/cintel/continuous_intelligence.py](src/cintel/continuous_intelligence.py) - integrated monitoring pipeline.
-- [data/](data/) - system measurements.
-- [artifacts/](artifacts/) - generated system assessment.
+- [src/cintel/continuous_intelligence.py](src/cintel/continuous_intelligence.py) - integrated fulfillment SLA monitoring pipeline.
+- [data/](data/) - daily warehouse dispatch batch measurements.
+- [artifacts/](artifacts/) - generated fulfillment assessment summary.
 - [tests/](tests/) - automated tests.
 - [.github/workflows/](.github/workflows/) - automated checks and documentation deployment.
-- [docs/](docs/) - project documentation.
+- [docs/](docs/) - project documentation, visual SLA control chart, and detected anomaly logs.
 
 ## Run the Project
 
@@ -79,17 +78,23 @@ From a VS Code terminal in the project root
 uv run marimo run  src/cintel/app.py
 ```
 
+
 ## Results
 
-The pipeline summarizes the monitored signals
-and writes `artifacts/system_assessment.csv`.
-Review the resulting system assessment and explain
-which signals support the reported state.
+The pipeline summarizes the monitored fulfillment signals,
+writes `artifacts/system_assessment.csv`, exports anomalous batches to `docs/assets/detected_anomalies.csv`,
+and generates the SLA control chart at `docs/assets/fulfillment_anomalies.png`.
 
-The example classifies the system state as:
+![Daily Fulfillment Lead Time & Detected SLA Anomalies](docs/assets/fulfillment_anomalies.png)
 
-- **STABLE** - summary signals remain within the defined thresholds.
-- **DEGRADED** - one or more summary signals exceed the defined thresholds.
+Across 60 daily batches, the warehouse achieved a **2.94% average late rate** and **8.78-hour average lead time**, 
+classifying overall fulfillment health as **STABLE** while isolating **8 consecutive anomalous batches (Batches 25–32)**
+ where late rates exceeded 11% and lead times spiked up to 14.5 hours.
+
+The pipeline classifies the overall fulfillment state as:
+
+- **STABLE** - summary SLA signals remain within the defined thresholds (`late_rate <= 5.0%` and `avg_lead_time_hrs <= 10.0 hrs`).
+- **DEGRADED** - one or more summary SLA signals exceed the defined thresholds.
 
 Successful execution produces a terminal message:
 
