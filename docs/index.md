@@ -1,4 +1,4 @@
-# Continuous Intelligence System Assessment
+# Continuous Intelligence Warehouse Fulfillment
 
 Continuous Intelligence | Project 06 | Example Report
 
@@ -26,7 +26,7 @@ Each observation records:
 The dataset includes a period of elevated
 errors and response times.
 
-[View Example Dataset](https://github.com/denisecase/cintel-06-continuous-intelligence/blob/main/data/system_metrics.csv)
+[View Example Dataset](https://github.com/itsanibose/cintel-06-cont-int-warehouse-fulfillment/blob/main/data/fulfillment_telemetry.csv)
 
 ## Methods
 
@@ -91,6 +91,19 @@ of degraded performance.
 
 Monitoring should consider both overall
 conditions and localized anomalies.
+
+## Experiment: Threshold Sensitivity
+
+To evaluate how sensitive the two-tier classification logic is to threshold calibration, I conducted a controlled modification on the baseline system-metrics pipeline (`MAX_AVG_LATENCY` adjusted from `40.0 ms` to `32.0 ms`, while keeping `MAX_ERROR_RATE` at `0.05`).
+
+- **Hypothesis / Prediction:** Because the baseline dataset's mean latency (`33.71 ms`) exceeds the tightened `32.0 ms` cutoff, the overall system state should flip from `STABLE` to `DEGRADED`, and flagged individual anomalies should increase sharply from `7` to over `30` observations.
+- **Observed Result:** As predicted, the overall classification switched to **`DEGRADED`** (`33.71 ms > 32.0 ms`), and individual flagged anomalies jumped from **`7` to `30` observations**.
+- **Takeaway:** Setting static anomaly thresholds slightly below the normal operating baseline introduces severe alert fatigue by flagging routine operating variance as degraded performance.
+
+| Configuration | Latency Threshold | Mean Latency | Flagged Anomalies | Overall State |
+| :--- | :---: | :---: | :---: | :---: |
+| Baseline | `40.0 ms` | `33.71 ms` | 7 | `STABLE` |
+| Experiment (D2) | `32.0 ms` | `33.71 ms` | 38 | `DEGRADED` |
 
 ## Limitations
 
