@@ -223,6 +223,7 @@ def assess_fulfillment_health(
         ]
     )
 
+
 def save_sla_chart(
     df: pl.DataFrame,
     output_path: Path,

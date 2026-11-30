@@ -72,8 +72,8 @@ The pipeline produces the following fulfillment assessment across 60 daily dispa
 
 ![Daily Fulfillment Lead Time & Detected SLA Anomalies](assets/fulfillment_anomalies.png)
 
-The pipeline flags **8 consecutive anomalous batches (Batches 25–32)** where late shipment 
-rates spiked up to **13.19%** and average lead times reached **14.50 hours**, exceeding the 
+The pipeline flags **8 consecutive anomalous batches (Batches 25–32)** where late shipment
+rates spiked up to **13.19%** and average lead times reached **14.50 hours**, exceeding the
 configured SLA thresholds (`late_rate > 5.0%` or `avg_lead_time_hrs > 10.0 hrs`).
 
 ## Interpretation
@@ -81,22 +81,22 @@ configured SLA thresholds (`late_rate > 5.0%` or `avg_lead_time_hrs > 10.0 hrs`)
 The overall fulfillment state is **`STABLE`** because the period-wide average late rate (**3.24%**)
 and average lead time (**8.75 hours**) remain below their configured SLA thresholds (`5.0%` and
 `10.0 hours`). However, observation-level monitoring isolated **8 consecutive anomalous batches (Batches 25–32)**
-during a simulated regional carrier disruption, confirming that period averages alone can mask multi-day 
+during a simulated regional carrier disruption, confirming that period averages alone can mask multi-day
 operational bottlenecks unless paired with granular anomaly logging.
 
 ## Experiment: Threshold Sensitivity
 
-To evaluate how sensitive the two-tier classification logic is to threshold calibration, I conducted a controlled 
-modification on the baseline system-metrics pipeline (`MAX_AVG_LATENCY` adjusted from `40.0 ms` to `32.0 ms`, while 
+To evaluate how sensitive the two-tier classification logic is to threshold calibration, I conducted a controlled
+modification on the baseline system-metrics pipeline (`MAX_AVG_LATENCY` adjusted from `40.0 ms` to `32.0 ms`, while
 keeping `MAX_ERROR_RATE` at `0.05`).
 
-- **Hypothesis / Prediction:** Because the baseline dataset's mean latency (`33.71 ms`) exceeds the tightened `32.0 ms` 
-  cutoff, the overall system state should flip from `STABLE` to `DEGRADED`, and flagged individual anomalies should increase 
+- **Hypothesis / Prediction:** Because the baseline dataset's mean latency (`33.71 ms`) exceeds the tightened `32.0 ms`
+  cutoff, the overall system state should flip from `STABLE` to `DEGRADED`, and flagged individual anomalies should increase
   sharply from `7` to over `30` observations.
 
-- **Observed Result:** As predicted, the overall classification switched to **`DEGRADED`** (`33.71 ms > 32.0 ms`), and individual 
+- **Observed Result:** As predicted, the overall classification switched to **`DEGRADED`** (`33.71 ms > 32.0 ms`), and individual
   flagged anomalies jumped from **`7` to `30` **observations**.
-- **Takeaway:** Setting static anomaly thresholds slightly below the normal operating baseline introduces severe alert fatigue by 
+- **Takeaway:** Setting static anomaly thresholds slightly below the normal operating baseline introduces severe alert fatigue by
   flagging routine operating variance as degraded performance.
 
 | Configuration | Latency Threshold | Mean Latency | Flagged Anomalies | Overall State |
@@ -106,12 +106,12 @@ keeping `MAX_ERROR_RATE` at `0.05`).
 
 ## Limitations
 
-This fulfillment assessment relies on static global thresholds (`5.0%` late rate 
+This fulfillment assessment relies on static global thresholds (`5.0%` late rate
 and `10.0-hour` lead time) applied across all 60 daily dispatch batches.
 
-It does not yet incorporate rolling-window baseline comparisons, reference-period 
-drift detection, or automated real-time alerting when a bottleneck begins. Additionally, 
-fixed global cutoffs do not adjust for predictable operational seasonality, such as 
+It does not yet incorporate rolling-window baseline comparisons, reference-period
+drift detection, or automated real-time alerting when a bottleneck begins. Additionally,
+fixed global cutoffs do not adjust for predictable operational seasonality, such as
 Monday volume surges following weekend order accumulation or peak holiday shipping windows.
 
 A future iteration could combine the persisted batch-level anomaly log (`detected_anomalies.csv`)
@@ -119,11 +119,11 @@ with rolling 7-day baselines and dynamic, day-of-week-aware SLA thresholds.
 
 ## Conclusion
 
-Continuous intelligence connects raw warehouse telemetry, normalized SLA signals, analytical rules, 
+Continuous intelligence connects raw warehouse telemetry, normalized SLA signals, analytical rules,
 and operational interpretation.
 
-By combining aggregate health classification with observation-level anomaly persistence and visual 
-control charting, this pipeline demonstrates that **an overall `STABLE` fulfillment classification 
+By combining aggregate health classification with observation-level anomaly persistence and visual
+control charting, this pipeline demonstrates that **an overall `STABLE` fulfillment classification
 does not guarantee that every dispatch batch met customer SLA expectations.**
 
 
