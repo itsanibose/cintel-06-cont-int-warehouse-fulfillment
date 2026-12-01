@@ -15,19 +15,18 @@ and artifact persistence to `docs/assets/detected_anomalies.csv` and `docs/asset
 
 ## Data
 
-The example dataset contains 60 observations
-of system activity.
+The dataset (`data/fulfillment_telemetry.csv`) contains **60 sequential daily warehouse dispatch batches** (`batch_id` 1 through 60).
 
 Each observation records:
 
-- Requests handled.
-- Errors encountered.
-- Total response time in milliseconds.
+- `batch_id` — sequential identifier for each daily dispatch batch.
+- `orders_shipped` — total number of customer orders dispatched in the batch.
+- `late_orders` — number of orders that missed the carrier or warehouse SLA deadline.
+- `total_fulfillment_hours` — cumulative processing and transit hours across all shipped orders.
 
-The dataset includes a period of elevated
-errors and response times.
+The dataset models steady-state warehouse fulfillment interrupted by a simulated **8-day regional carrier disruption (Batches 25–32)**.
 
-[View Example Dataset](https://github.com/itsanibose/cintel-06-cont-int-warehouse-fulfillment/blob/main/data/fulfillment_telemetry.csv)
+[View Fulfillment Dataset](https://github.com/itsanibose/cintel-06-cont-int-warehouse-fulfillment/blob/main/data/fulfillment_telemetry.csv)
 
 ## Methods
 
@@ -35,27 +34,24 @@ The pipeline applies three analytical steps.
 
 ### 1. Signal Design
 
-Raw measurements are transformed into:
+Raw dispatch counts are transformed into normalized SLA indicators:
 
-- Error rate: errors divided by requests.
-- Average latency: total latency divided by requests.
+- **Late shipment rate (`late_rate`):** `late_orders` divided by `orders_shipped`.
+- **Average fulfillment lead time (`avg_lead_time_hrs`):** `total_fulfillment_hours` divided by `orders_shipped`.
 
 ### 2. Anomaly Detection
 
-Individual observations are flagged when:
+Individual daily dispatch batches are flagged as anomalous when:
 
-- Error rate exceeds 5%, or
-- Average latency exceeds 40 milliseconds.
+- `late_rate` exceeds **5.0%**, or
+- `avg_lead_time_hrs` exceeds **10.0 hours**.
 
 ### 3. System Assessment
 
-The pipeline calculates mean values
-across all observations.
+The pipeline calculates mean values across all 60 batches and classifies overall fulfillment health as:
 
-It classifies the overall system state as:
-
-- `STABLE` when neither mean signal exceeds its threshold.
-- `DEGRADED` when either mean signal exceeds its threshold.
+- `STABLE` when neither mean signal exceeds its SLA threshold.
+- `DEGRADED` when either mean signal exceeds its SLA threshold.
 
 ## Results
 
@@ -84,7 +80,7 @@ and average lead time (**8.75 hours**) remain below their configured SLA thresho
 during a simulated regional carrier disruption, confirming that period averages alone can mask multi-day
 operational bottlenecks unless paired with granular anomaly logging.
 
-## Experiment: Threshold Sensitivity (Before Customization)
+## Experiment: Threshold Sensitivity (Original project before Customization)
 
 To evaluate how sensitive the two-tier classification logic is to threshold calibration, I conducted a controlled
 modification on the baseline system-metrics pipeline (`MAX_AVG_LATENCY` adjusted from `40.0 ms` to `32.0 ms`, while
@@ -95,7 +91,8 @@ keeping `MAX_ERROR_RATE` at `0.05`).
   sharply from `7` to over `30` observations.
 
 - **Observed Result:** As predicted, the overall classification switched to **`DEGRADED`** (`33.71 ms > 32.0 ms`), and individual
-  flagged anomalies jumped from **`7` to `30` **observations**.
+  flagged anomalies jumped from `7` to `30` **observations**.
+
 - **Takeaway:** Setting static anomaly thresholds slightly below the normal operating baseline introduces severe alert fatigue by
   flagging routine operating variance as degraded performance.
 
@@ -103,6 +100,7 @@ keeping `MAX_ERROR_RATE` at `0.05`).
 | :--- | :---: | :---: | :---: | :---: |
 | Baseline | `40.0 ms` | `33.71 ms` | 7 | `STABLE` |
 | Experiment (D2) | `32.0 ms` | `33.71 ms` | 30 | `DEGRADED` |
+
 
 ## Limitations
 
