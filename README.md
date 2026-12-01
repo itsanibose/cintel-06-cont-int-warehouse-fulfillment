@@ -72,7 +72,7 @@ uv run python -m cintel.continuous_intelligence
 
 ## Run the Reactive App
 
-Launch the interactive `marimo` dashboard directly from a VS Code 
+Launch the interactive `marimo` dashboard directly from a VS Code
 terminal in the project root (hit `CTRL + c` to quit):
 
 ```shell
@@ -82,7 +82,7 @@ uv run marimo run src/cintel/app.py
 The interactive app features:
 - **Dynamic SLA Threshold Sliders:** Adjust `Max late rate` and `Max avg lead time (hrs)` in real time to observe sensitivity trade-offs.
 - **Interactive Altair Visualizations:** Synchronized daily lead-time control chart and late-rate vs. lead-time quadrant scatter plot with live threshold rules and batch tooltips.
-- **Color-Coded Health Classification:** Real-time **STABLE** (green) / **DEGRADED** (red) status indicator alongside the filtered anomalous 
+- **Color-Coded Health Classification:** Real-time **STABLE** (green) / **DEGRADED** (red) status indicator alongside the filtered anomalous
 
 ## Results
 
