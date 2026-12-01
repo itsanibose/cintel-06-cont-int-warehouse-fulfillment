@@ -11,8 +11,8 @@ RUN LOCALLY:
 WASM DEPENDENCIES:
 
 Under WebAssembly (emscripten) the browser has no project environment.
-This app uses polars in addition to marimo, and cintel.utils_system
-imports matplotlib, so the first cell installs both with micropip
+This app uses polars and altair in addition to marimo, and cintel.utils_system
+imports matplotlib, so the first cell installs them with micropip
 when running under WASM.
 
 NO LOGGING:
@@ -29,8 +29,9 @@ PLAN CELLS FIRST
 4. SLA threshold controls (sliders)
 5. Detect SLA anomalies and assess fulfillment health (same utility
    functions as the CLI pipeline in continuous_intelligence.py)
-6. Show the results (state label + summary + anomalous batches table)
-7. Closing (Markdown)
+6. Interactive SLA visualizations (Altair control chart + quadrant scatter)
+7. Show the results (state label + summary + anomalous batches table)
+8. Closing (Markdown)
 
 Note: marimo triggers @app.cell functions automatically; we never call them.
 The names starting with "_" are for our own organization; the engine ignores
@@ -55,8 +56,9 @@ async def _():
     if sys.platform == "emscripten":
         import micropip
 
-        await micropip.install(["polars", "matplotlib"])
+        await micropip.install(["polars", "matplotlib", "altair"])
 
+    import altair as alt
     import marimo as mo
     import polars as pl
 
@@ -68,6 +70,7 @@ async def _():
     )
 
     return (
+        alt,
         assess_fulfillment_health,
         design_fulfillment_signals,
         detect_sla_anomalies,
@@ -172,7 +175,100 @@ def _(
         late_rate_threshold=max_late_rate.value,
         lead_time_threshold_hrs=max_lead_time.value,
     )
-    return anomalies_df, summary_df
+    return anomalies_df, flagged_df, summary_df
+
+
+# === INTERACTIVE SLA VISUALIZATIONS ===
+
+
+@app.cell
+def _(alt, flagged_df, max_late_rate, max_lead_time, mo):
+    chart_data = alt.Data(values=flagged_df.to_dicts())
+
+    # Chart 1: Daily Lead Time Control Chart with Dynamic Threshold Rule
+    lead_line = (
+        alt.Chart(chart_data)
+        .mark_line(color="#1f77b4", strokeWidth=2)
+        .encode(
+            x=alt.X("batch_id:Q", title="Dispatch Batch ID (Day)"),
+            y=alt.Y("avg_lead_time_hrs:Q", title="Avg Lead Time (Hours)"),
+        )
+    )
+
+    lead_anomalies = (
+        alt.Chart(chart_data)
+        .transform_filter(alt.datum.is_anomaly)
+        .mark_circle(color="#d62728", size=75)
+        .encode(
+            x="batch_id:Q",
+            y="avg_lead_time_hrs:Q",
+            tooltip=[
+                alt.Tooltip("batch_id:Q", title="Batch ID"),
+                alt.Tooltip("orders_shipped:Q", title="Orders Shipped"),
+                alt.Tooltip("late_rate:Q", title="Late Rate", format=".2%"),
+                alt.Tooltip(
+                    "avg_lead_time_hrs:Q", title="Lead Time (hrs)", format=".2f"
+                ),
+            ],
+        )
+    )
+
+    lead_threshold_rule = (
+        alt.Chart(alt.Data(values=[{"threshold": max_lead_time.value}]))
+        .mark_rule(color="#d62728", strokeDash=[6, 4], strokeWidth=2)
+        .encode(y="threshold:Q")
+    )
+
+    control_chart = (lead_line + lead_anomalies + lead_threshold_rule).properties(
+        title="Daily Lead Time vs. SLA Threshold",
+        width=410,
+        height=260,
+    )
+
+    # Chart 2: Late Rate vs. Lead Time Quadrant Scatter
+    quadrant_scatter = (
+        alt.Chart(chart_data)
+        .mark_circle(size=65, opacity=0.85)
+        .encode(
+            x=alt.X(
+                "late_rate:Q",
+                title="Late Shipment Rate",
+                axis=alt.Axis(format="%"),
+            ),
+            y=alt.Y("avg_lead_time_hrs:Q", title="Avg Lead Time (Hours)"),
+            color=alt.Color(
+                "is_anomaly:N",
+                scale=alt.Scale(domain=[False, True], range=["#1f77b4", "#d62728"]),
+                legend=alt.Legend(title="SLA Breach"),
+            ),
+            tooltip=[
+                alt.Tooltip("batch_id:Q", title="Batch ID"),
+                alt.Tooltip("orders_shipped:Q", title="Orders Shipped"),
+                alt.Tooltip("late_rate:Q", title="Late Rate", format=".2%"),
+                alt.Tooltip(
+                    "avg_lead_time_hrs:Q", title="Lead Time (hrs)", format=".2f"
+                ),
+            ],
+        )
+        .properties(
+            title="SLA Quadrant: Late Rate vs. Lead Time",
+            width=360,
+            height=260,
+        )
+    )
+
+    late_threshold_rule = (
+        alt.Chart(alt.Data(values=[{"threshold": max_late_rate.value}]))
+        .mark_rule(color="#d62728", strokeDash=[6, 4], strokeWidth=1.5)
+        .encode(x="threshold:Q")
+    )
+
+    mo.hstack(
+        [
+            mo.ui.altair_chart(control_chart),
+            mo.ui.altair_chart(quadrant_scatter + late_threshold_rule),
+        ]
+    )
 
 
 # === SHOW THE RESULTS ===
@@ -181,7 +277,10 @@ def _(
 @app.cell
 def _(mo, summary_df):
     state = summary_df.to_dicts()[0]["overall_state"]
-    mo.md(f"## Fulfillment state: **{state}**")
+    color = "#1b8a3d" if state == "STABLE" else "#d62728"
+    mo.md(
+        f'## Fulfillment state: <span style="color: {color}; font-weight: bold;">{state}</span>'
+    )
 
 
 @app.cell
