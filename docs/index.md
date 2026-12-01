@@ -84,7 +84,7 @@ and average lead time (**8.75 hours**) remain below their configured SLA thresho
 during a simulated regional carrier disruption, confirming that period averages alone can mask multi-day
 operational bottlenecks unless paired with granular anomaly logging.
 
-## Experiment: Threshold Sensitivity
+## Experiment: Threshold Sensitivity (Before Customization)
 
 To evaluate how sensitive the two-tier classification logic is to threshold calibration, I conducted a controlled
 modification on the baseline system-metrics pipeline (`MAX_AVG_LATENCY` adjusted from `40.0 ms` to `32.0 ms`, while
@@ -102,7 +102,7 @@ keeping `MAX_ERROR_RATE` at `0.05`).
 | Configuration | Latency Threshold | Mean Latency | Flagged Anomalies | Overall State |
 | :--- | :---: | :---: | :---: | :---: |
 | Baseline | `40.0 ms` | `33.71 ms` | 7 | `STABLE` |
-| Experiment (D2) | `32.0 ms` | `33.71 ms` | 38 | `DEGRADED` |
+| Experiment (D2) | `32.0 ms` | `33.71 ms` | 30 | `DEGRADED` |
 
 ## Limitations
 

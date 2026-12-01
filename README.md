@@ -66,6 +66,7 @@ to set up your machine and project environment.
 From a VS Code terminal in the project root:
 
 ```shell
+uv sync
 uv run python -m cintel.continuous_intelligence
 ```
 
@@ -87,9 +88,9 @@ and generates the SLA control chart at `docs/assets/fulfillment_anomalies.png`.
 
 ![Daily Fulfillment Lead Time & Detected SLA Anomalies](docs/assets/fulfillment_anomalies.png)
 
-Across 60 daily batches, the warehouse achieved a **2.94% average late rate** and **8.78-hour average lead time**,
+Across 60 daily batches, the warehouse achieved a **3.24% average late rate** and **8.75-hour average lead time**,
 classifying overall fulfillment health as **STABLE** while isolating **8 consecutive anomalous batches (Batches 25–32)**
- where late rates exceeded 11% and lead times spiked up to 14.5 hours.
+where late rates exceeded 13% and lead times spiked up to 14.5 hours.
 
 The pipeline classifies the overall fulfillment state as:
 
