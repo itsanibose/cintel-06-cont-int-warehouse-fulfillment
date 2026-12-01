@@ -131,6 +131,7 @@ does not guarantee that every dispatch batch met customer SLA expectations.**
 - [**Project Instructions**](project-instructions.md)
 - [**Glossary**](glossary.md)
 - [**API**](api.md)
+- [**Reactive App**](./app/index.html)
 
 
 ## Project Links

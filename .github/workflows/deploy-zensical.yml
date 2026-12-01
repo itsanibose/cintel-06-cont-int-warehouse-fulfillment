@@ -3,14 +3,14 @@
 # ============================================================
 # Updated: 2026-11-30
 #
-# WHAT: A GitHub Actions workflow that automatically publishes project documentation.
+# WHAT: A GitHub Actions workflow that automatically publishes project documentation
+#       and the interactive Marimo WebAssembly app.
 #       GitHub Actions is GitHub's built-in project automation service.
 #       This YAML file tells GitHub what commands to run and when to run them.
 #
 # WHEN: Use for projects that use Python tooling and Zensical to publish a
 #       professional documentation website describing the project,
 #       its data, methods, processes, and results.
-#       Projects do not need a src/ Python application.
 #
 # TRIGGER: Runs automatically when changes are pushed to the main branch.
 #          It can also be started manually from the GitHub Actions tab.
@@ -28,6 +28,7 @@
 #         project automation, and professional documentation.
 #
 # TOOLS: Zensical builds the documentation website.
+#        Marimo exports the interactive WebAssembly notebook.
 #        GitHub Pages hosts the published website.
 #
 # REQ: Repository MUST contain .python-version, uv.lock, and zensical.toml.
@@ -95,8 +96,8 @@ jobs:
         # OBS: uv manages the interpreter locally in the CI environment.
 
       - name: A5) Install dependencies from committed lockfile
-        run: uv sync --frozen
-        # WHY: Install dependencies from the committed uv.lock without updating it.
+        run: uv sync --frozen --all-groups
+        # WHY: Install dependencies (including docs and marimo) from uv.lock without updating it.
 
       - name: A6) Show tool versions
         run: |
@@ -108,7 +109,7 @@ jobs:
         # WHY: Version output makes deployment logs easier to debug when tools change.
 
       # ============================================================
-      # D) DEPLOY: Build and publish docs
+      # D) DEPLOY: Build and publish docs + Marimo WASM app
       # ============================================================
       - name: D1) Build docs with Zensical
         run: |
@@ -120,6 +121,16 @@ jobs:
         # WHY: Hard-fail if zensical.toml is missing rather than deploying nothing.
         # OBS: In CI (ci-python-zensical.yml) the missing config is a soft skip.
         #      Here it is a hard failure because a deploy without docs is wrong.
+
+      - name: D1b) Export Marimo app to WebAssembly
+        run: |
+          if [ -f "src/cintel/app.py" ]; then
+            uv run marimo export html-wasm src/cintel/app.py -o site/app --mode run --force
+            mkdir -p site/app/public
+            cp data/fulfillment_telemetry.csv site/app/public/
+          fi
+        # WHY: Export the interactive Marimo app to WebAssembly inside site/app/
+        #      and copy the telemetry CSV into site/app/public/ for Pyodide loading.
 
       - name: D2) Verify site output exists
         run: |
